@@ -4,7 +4,9 @@
 {{{socials_html}}}
 </p>
 
-{{/socials}}{{#about}}<table><tr>
+{{/socials}}{{#about_row}}<p align="center">{{{about_row_html}}}</p>
+
+{{/about_row}}{{#about}}<table><tr>
 {{#ascii}}<td width="300" valign="top">{{{ascii_html}}}</td>
 {{/ascii}}<td valign="top">
 <h3>👾 About</h3>
@@ -14,15 +16,14 @@
 </td>
 </tr></table>
 
-{{/about}}{{#cards}}<table><tr>
-{{#neofetch}}<td valign="top">{{{neofetch_html}}}</td>
-{{/neofetch}}{{#heatmap}}<td valign="top">{{{heatmap_html}}}</td>
-{{/heatmap}}</tr></table>
+{{/about}}{{#cards}}{{{cards_html}}}
 
-{{/cards}}{{#projects}}<h3>🚀 Projects</h3>
-<table>
+{{/cards}}{{#monthly}}<p align="center">{{{monthly_html}}}</p>
+
+{{/monthly}}{{#terminal}}<p align="center">{{{terminal_html}}}</p>
+
+{{/terminal}}{{#projects}}<h3>🚀 Projects</h3>
 {{{projects_html}}}
-</table>
 
 {{/projects}}{{#stack}}<h3>💻 Tech Stack</h3>
 <p align="center"><a href="{{stack_href}}"><img src="https://skillicons.dev/icons?i={{stack_icons}}&perline={{stack_perline}}" alt="Tech stack: {{stack_list}}"></a></p>

@@ -28,7 +28,14 @@
 
 - Content width is 846px.
 - Neofetch (300) + heatmap (470) side by side in a two-column `<table>`.
-- Projects: 2 columns, 400px thumbnails, each with outcome line, tags, links.
+- Monthly card (846, `render-activity.mjs`) full width directly under them: 12 month bars, best month highlighted, count-up total.
+- Terminal CTA (846, `render-terminal.mjs`, only with `links.terminal`) under the monthly card, whole image wrapped in one `<a>`. It is a call to action with proof, not another terminal window: no titlebar in dark, the only loop is the LIVE dot (split) or the command beat (marquee).
+  - `split` (default, 220 tall): `help` replay + real 20-week strip on the left, big "Open the terminal →", command pills and key hints on the right. Pick when the page has room for one more substantial card and the site is a selling point.
+  - `marquee` (120 tall): one row, `$ try it live →`, six pills lighting up in turn with their output ghosted beneath, URL on the right. Pick when the page already feels long or animation-heavy.
+  - `cta` (470×270, `--compact` 300 wide for the stack): CTA only, in the heatmap's slot beside neofetch. Pick when the heatmap is off (`sections.heatmap:false`; the monthly card and GitHub's own graph cover contributions); sits beside neofetch. Same gutter, mono and palette as neofetch; LIVE eyebrow aligned with neofetch's prompt, pills, and a bottom `<prompt> ~ %` line with a cursor as the bridge. Entrance ≤ 1.5 s, then only the dot and cursor move. Heatmap on → falls back to full-width `split`.
+- About tile (`render-about.mjs`, 554×300 dark / 322 light, `--compact` 300 wide): `cat about.md` terminal beside the 276 ASCII portrait, composed into one `row-about` image (276 + 16 + 554 = 846) that stacks under 600px. Bullets that don't fit are dropped, type never shrinks; location/site stay in neofetch, the terminal link in the CTA. Default on once `assets/about.svg` exists (`sections.about_tile`).
+- Project cards (`render-cards.mjs`, 423 wide = 415 visible + 8 px gutter alternating right/left, so a pair shows a 16 px gap; `--compact` 300): thumbnail pane, name, outcome line, tag pills, footer `★ n · language · link` (★ dropped at 0). One linked `<picture>` per project, anchors back to back: 2-up at 846, 1-up on phones; an odd last card sits alone on the left. `card_link: "repo"` (default) or `"demo"`.
+- Projects fallback (no cards): 2 columns, 400px thumbnails, each with outcome line, tags, links.
 - Stack: 8 badges max, or one skillicons line.
 - Headings: `<h3>` only.
 
@@ -56,3 +63,8 @@ Set `light_theme` in the config. Every light card gets a tinted body, a titlebar
 - Typewriter: `clip-path: inset()` animated with `steps(n)`.
 - Heatmap reveal: diagonal sweep, overshoot `cubic-bezier(.34,1.56,.64,1)`, each cell flashes green then settles to its real shade.
 - Always include `@media (prefers-reduced-motion: reduce)` showing the final state.
+- Every renderer takes `--static`: the settled end state with zero animation (for docs, OG images, motion-averse users).
+
+## 3D ASCII wordmark (not implemented)
+
+Aviva Shishta's recipe: voxelize the wordmark as a surface shell only (front/back caps + boundary walls), back-face cull, Lambert shading + depth fog, splat far→near into the character grid, then ship a 20-frame SMIL flipbook rocking ±11° yaw with 4° tilt (camera 6.0, focal 4.15, front-cap bias z=−0.6, tracking 0.14em, an even-stroke Futura-Bold-like face). Result ≈ 38 KB. He later removed it from his own profile; prefer the portrait unless the user asks for a wordmark.

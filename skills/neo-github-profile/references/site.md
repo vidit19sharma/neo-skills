@@ -2,6 +2,13 @@
 
 One self-contained `site/index.html` (inline CSS/JS, system fonts, zero deps) that embeds the config, a data snapshot and the ASCII frames, and ships to `<u>.github.io`.
 
+## Build and ship
+
+```bash
+node <skill>/scripts/build-site.mjs --config profile.config.json --data data/github.json --audit data/audit.json --ascii assets/ascii-portrait.svg --out site/index.html
+cd site && git init -b main && touch .nojekyll && git add -A && git commit -m "feat: terminal site" && gh repo create <u>/<u>.github.io --public --source=. --remote=origin --push
+```
+
 ## Commands
 
 | Command | Does |

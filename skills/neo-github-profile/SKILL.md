@@ -1,99 +1,99 @@
 ---
 name: neo-github-profile
 description: "Use when the user mentions a GitHub profile README, their GitHub profile, an animated README, a contribution graph or heatmap, a neofetch card, an ASCII portrait, pinned repos, a profile audit, or asks to make their GitHub look professional."
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Bash
-  - Glob
-  - Grep
-  - AskUserQuestion
+allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion]
 ---
 
 # Neo GitHub Profile
 
-Turns any GitHub login into an animated, professional profile README built from the user's live data. Core principle: **real data, repo-committed assets, mockup before ship**.
+Turns a GitHub login into an animated profile README from live data. Principle: **real data, repo-committed assets, mockup before ship**.
 
 ## Prerequisites
 
-- `gh auth status` succeeds
-- Node 18 or newer
-- `python3` for the ASCII portrait (Pillow optional, improves sampling)
-- `npx playwright` optional, for screenshots
+`gh auth status` OK, Node ≥ 18, `python3` (Pillow optional), `npx playwright` (optional, screenshots).
 
-Commands run from a working directory; `<skill>` is this skill's path. With `--out` omitted, every script writes its canonical path (see quick reference), and `build-readme.mjs` expects exactly those names, warning about missing ones.
+`<skill>` = this skill's path. Omit `--out`: defaults match `build-readme.mjs`.
 
 ## Process
 
-1. **Audit.** `node <skill>/scripts/audit.mjs --user <login>` then `node <skill>/scripts/fetch-contributions.mjs --user <login>`. Read the gaps; see `references/audit.md`.
-2. **Interview.** REQUIRED SUB-SKILL: use grill-me style, one question at a time, each with a recommended default. The question tree lives in `references/interview.md`. Ask for mascot, logo or photo sources for ASCII frames. None? Fall back to the GitHub avatar and offer the GitHub mark or a wordmark. Copy `<skill>/templates/profile.config.example.json` to `profile.config.json` and fill it in.
+1. **Audit.** `node <skill>/scripts/audit.mjs --user <login>` then `node <skill>/scripts/fetch-contributions.mjs --user <login>`. See `references/audit.md`.
+2. **Interview.** REQUIRED SUB-SKILL: grill-me style, one question at a time, each with a recommended default; tree in `references/interview.md`. Ask for ASCII frames (mascot, logo, photo; else avatar, GitHub mark or wordmark). Fill `profile.config.json` from `<skill>/templates/profile.config.example.json`.
 3. **Selftest.** Run `node <skill>/scripts/selftest.mjs` once per machine.
-4. **Build assets.** Pick a direction from `references/design-directions.md`, then:
+4. **Build assets.** Direction: `references/design-directions.md`.
    ```bash
+   C="--config profile.config.json" D="--data data/github.json" A="--audit data/audit.json"
    LIGHT=$(node -p 'require("./profile.config.json").light_theme||"light"')
-   for t in dark "$LIGHT"; do   # theme "dark" only? skip light
-     node <skill>/scripts/render-hero.mjs --config profile.config.json --template session --theme $t
-     node <skill>/scripts/render-neofetch.mjs --config profile.config.json --data data/github.json --audit data/audit.json --theme $t
-     node <skill>/scripts/render-heatmap.mjs --data data/github.json --style square --theme $t
-     python3 <skill>/scripts/render-ascii.py --config profile.config.json --theme $t
+   for t in dark "$LIGHT"; do   # theme dark: skip light
+     node <skill>/scripts/render-neofetch.mjs $C $D $A --theme $t
+     node <skill>/scripts/render-heatmap.mjs $D --theme $t
+     python3 <skill>/scripts/render-ascii.py $C --theme $t
+     node <skill>/scripts/render-terminal.mjs $C $D --theme $t   # links.terminal set; heatmap off: --variant cta, plus --compact
+     node <skill>/scripts/render-shots.mjs $C --theme $t   # one-time; dark run shoots demos light+dark
+     for x in "" --compact; do   # mobile -sm twin
+       node <skill>/scripts/render-hero.mjs $C --theme $t $x
+       node <skill>/scripts/render-activity.mjs $D --theme $t $x
+       node <skill>/scripts/render-about.mjs $C $D $A --theme $t $x
+       node <skill>/scripts/render-cards.mjs $C $A --theme $t $x
+     done
    done
-   node <skill>/scripts/render-shots.mjs --config profile.config.json
    ```
-5. **Mockup.**
+   Mobile stack (default on): run the `templates/refresh.yml` compose steps. Every row is images; tables never stack.
+5. **Redundancy pass.** `audit-redundancy.mjs`; apply auto-resolutions, ask the rest one at a time (`references/redundancy.md`).
+6. **Mockup.**
    ```bash
-   node <skill>/scripts/build-readme.mjs --config profile.config.json --data data/github.json --audit data/audit.json --out README.md
-   node <skill>/scripts/build-mock.mjs --config profile.config.json --readme README.md --audit data/audit.json --screenshot mock.png --delay 8
-   node <skill>/scripts/build-mock.mjs --config profile.config.json --readme README.md --audit data/audit.json --screenshot mock-mid.png --delay 1.5
+   node <skill>/scripts/build-readme.mjs $C $D $A
+   node <skill>/scripts/build-mock.mjs $C $A --screenshot mock.png --delay 8
    ```
-   Show both: settled and mid-animation (proves motion). Iterate until approved.
-6. **Recommend.** Give tiered advice using `references/recommendations.md`.
-7. **Ship.** **HARD GATE: never write to GitHub until the user says yes to a mockup they have seen.** Commit `README.md`, `profile.config.json`, `assets/`, `data/`, `scripts/` and `.github/workflows/refresh.yml` (plus `snake.yml` if chosen) to `<user>/<user>`; not `frames/` or `mock.*`. Push over HTTPS (`gh auth setup-git`) if SSH keys are not set up. Trigger `refresh.yml` once and confirm it is green. Update the bio with `gh api -X PATCH /user -f bio="..."` only with explicit consent. Pins have no write API, so tell the user which repos to pin.
-8. **Pages terminal (optional).** Offered as the last interview question. Only after step 7 is live (the site reads the profile repo's data). See `references/site.md`.
-   ```bash
-   node <skill>/scripts/build-site.mjs --config profile.config.json --data data/github.json --audit data/audit.json --ascii assets/ascii-portrait.svg --out site/index.html
-   cd site && git init -b main && touch .nojekyll && git add -A && git commit -m "feat: interactive terminal site" && gh repo create <u>/<u>.github.io --public --source=. --remote=origin --push
-   ```
-   Same HARD GATE: show `site/index.html` locally first.
+   Show it settled and mid-animation (`--delay 1.5`); iterate until approved. Load `impeccable` (+ `ui-ux-pro-max`) before designing any tile or theme; rounds without them were rejected.
+7. **Recommend.** Give tiered advice using `references/recommendations.md`.
+8. **Ship.** **HARD GATE: never write to GitHub until the user says yes to a mockup they have seen.** Commit `README.md`, `profile.config.json`, `assets/`, `data/`, `scripts/`, `.github/workflows/` to `<user>/<user>`; not `frames/` or `mock.*`. No SSH keys? Push over HTTPS (`gh auth setup-git`). Run `refresh.yml` once; confirm green. Bio: `gh api -X PATCH /user -f bio="..."` only with explicit consent. Pins have no write API; tell the user what to pin.
+9. **Pages terminal (optional).** Last interview question; only after step 8 is live (it reads its data): `references/site.md`. Same HARD GATE: show `site/index.html` locally first.
 
-GitHub sanitizer details are in `references/github-readme-rules.md`.
+Sanitizer details: `references/github-readme-rules.md`; rationale: `references/provenance.md`.
 
 ## Quick reference
 
 | Artifact | Script | Key flags | Output |
 |---|---|---|---|
-| Audit | `audit.mjs` | `--user` | `data/audit.json` |
-| Contribution data | `fetch-contributions.mjs` | `--user` | `data/github.json` |
-| Heatmap | `render-heatmap.mjs` | `--data --style square\|glyph --theme --prompt` (default `<user>@github`) | `assets/heatmap[-glyph]-<dark\|light>.svg` |
-| Palettes | `scripts/_palettes.json` | `--theme dark\|light\|light-warm\|light-cool`; any light writes `-light` | config `light_theme` |
+| Audit, contributions | `audit.mjs`, `fetch-contributions.mjs` | `--user` | `data/audit.json`, `data/github.json` |
+| Heatmap | `render-heatmap.mjs` | `--data --style square\|glyph --theme --prompt --compact` | `assets/heatmap[-glyph]-<dark\|light>.svg` |
+| Mobile stack | `compose-row.mjs` | `--layout row\|stack --fit 846 --out` | `assets/row-{stats,about}[-stack][-light].svg` |
+| Palettes | `scripts/_palettes.json` | `--theme dark\|light\|light-warm\|light-cool`; any light writes `-light`; `--static` = no motion | config `light_theme` |
+| Monthly card | `render-activity.mjs` | `--data --theme --prompt --compact` | `assets/activity[-sm][-light].svg` |
+| About tile | `render-about.mjs` | `--config --data --audit --theme --compact` | `assets/about[-sm][-light].svg` |
+| Project cards | `render-cards.mjs` | `--config --audit --theme --compact --only`; config `card_link` | `assets/cards/<repo>[-sm][-light].svg` |
+| Terminal CTA | `render-terminal.mjs` | `--config --data --variant split\|marquee\|cta --compact --theme` | `assets/terminal[-sm][-light].svg` |
 | ASCII portrait | `render-ascii.py` | `--config` (or PNGs) `--theme` `--cols --rows --row --hold` | `assets/ascii-portrait[-light].svg` |
-| Hero | `render-hero.mjs` | `--config --template session\|masthead --theme` | `assets/hero[-light].svg` |
+| Hero | `render-hero.mjs` | `--config --template session\|masthead --theme --compact` | `assets/hero[-sm][-light].svg` |
 | Neofetch card | `render-neofetch.mjs` | `--config --data --audit --theme` | `assets/neofetch[-light].svg` |
-| Project thumbnails | `render-shots.mjs` | `--config` | `assets/shots/` |
+| Project thumbnails | `render-shots.mjs` | `--config --theme --plan`; config `shot_light` | `assets/shots/<repo>[-light].(png\|svg)` |
+| Redundancy | `audit-redundancy.mjs` | `--config` | table + questions |
 | README | `build-readme.mjs` | `--config --data --audit` | `README.md` |
 | Activity block | `update-activity.mjs` | `--user --readme` | edits `README.md` |
-| Mockup | `build-mock.mjs` | `--config --readme --audit --screenshot --color-scheme` | `mock.html` |
-| Terminal site | `build-site.mjs` | `--config --data --audit --ascii --out` | `site/index.html` |
-| Daily refresh | `templates/refresh.yml` | cron `17 6 * * *`, `[skip ci]` | `.github/workflows/` |
+| Mockup | `build-mock.mjs` | `--screenshot --delay --color-scheme` | `mock.html` |
+| Terminal site | `build-site.mjs` | `references/site.md` | `site/index.html` |
+| Daily refresh | `templates/refresh.yml` | cron, `[skip ci]` | `.github/workflows/` |
 
 ## Common mistakes
 
-- Bare `<img>` on GitHub links to itself — always wrap icon rows.
-- Project cards need a thumbnail, an outcome line, tags and links. "Minimal" cards that drop detail get rejected.
-- Hosted stat widgets return 402 or go down. Commit SVGs to the repo instead.
-- `<h1>` and `<h2>` add underline rules. Use `<h3>`.
+- Bare `<img>` on GitHub links to itself; wrap icon rows.
+- Project cards need a thumbnail, outcome line, tags and links; "minimal" cards get rejected.
+- Hosted stat widgets 402 or go down; commit SVGs instead.
+- `<h1>`/`<h2>` add underline rules; use `<h3>`.
 - Inline `style=` is stripped.
-- GitHub tables always render cell borders. Design with them.
-- Heatmap colors must come from GitHub's own `contributionLevel`, never invented buckets.
-- A "0 day streak" looks bad. Show the longest streak instead.
-- Photo avatars render fine at 66×48; flat mascots need edge sampling (already the default).
-- Every animated SVG needs a `prefers-reduced-motion` fallback.
-- HTML doesn't inherit SVG text behaviour: `<pre>` has no `textLength`/`xml:space`. Measure the font and lock the cell aspect.
-- The site must never call the GitHub API from the browser. Read the committed JSON via raw.githubusercontent.com; no tokens, no rate limits.
-- Playwright MCP blocks `file://`. Serve with `python3 -m http.server`.
-- Playwright defaults to light. With `theme: both`, screenshot both schemes (`--color-scheme`).
-- macOS filesystems are case-insensitive: if the profile repo already has `Assets/`, a plain `git add` files the new `assets/` under the old name and every README link breaks on GitHub. Stage the lowercase paths explicitly (`git update-index --add --cacheinfo`) or rename the old directory first.
-- Verify on github.com after shipping, not only the mock: hosted widgets fail on launch day and skillicons renders unknown ids blank.
+- GitHub tables always draw cell borders; design with them.
+- Compound `<source media>`: write `(prefers-color-scheme:dark) and (max-width: 600px)` unspaced; GitHub rewrites the spaced form.
+- Heatmap colors come from `contributionLevel`, never invented buckets.
+- A "0 day streak" looks bad; show the longest.
+- Photos render fine at 66×48; flat mascots need edge sampling (default).
+- Animated SVGs need a `prefers-reduced-motion` fallback.
+- HTML `<pre>` lacks SVG's `textLength`/`xml:space`: measure the font and lock the cell aspect.
+- The site reads committed JSON via raw.githubusercontent.com, never the GitHub API (no tokens or rate limits).
+- Playwright MCP blocks `file://` (serve with `python3 -m http.server`) and defaults to light; with `theme: both`, screenshot both schemes (`--color-scheme`).
+- Case-insensitive macOS + legacy `Assets/`: `git add` stores new `assets/` files under the old name, breaking links. Stage lowercase paths (`git update-index --add --cacheinfo`) or rename first.
+- Shoot every `demo` light and dark; force the site's theme (`localStorage`/toggle) when it ignores `prefers-color-scheme`.
+- One dataset, many tiles: contributions showed four times (heatmap, monthly, snake, GitHub's graph); the terminal card replayed neofetch. Run the redundancy pass before the mockup.
+- Verify on github.com after shipping: hosted widgets fail; skillicons renders unknown ids blank.
 
 ## Red flags
 
